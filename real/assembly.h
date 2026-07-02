@@ -318,9 +318,26 @@ static __inline int MULSHIFT32(int x, int y)
 	return y;
 }
 
+typedef long long Word64;
+
+static __inline Word64 MADD64(Word64 sum, int x, int y)
+{
+	return sum + (Word64)x * (Word64)y;
+}
+
+static __inline Word64 SHL64(Word64 x, int n)
+{
+	return x << n;
+}
+
+static __inline Word64 SAR64(Word64 x, int n)
+{
+	return x >> n;
+}
+
 #endif
 
-static __inline int FASTABS(int x) 
+static __inline int FASTABS(int x)
 {
 	int t=0; /*Really is not necessary to initialiaze only to avoid warning*/
 
