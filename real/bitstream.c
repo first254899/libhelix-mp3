@@ -140,10 +140,16 @@ unsigned int GetBits(BitStreamInfo *bsi, int nBits)
 	if (bsi->cachedBits < 0) {
 		lowBits = -bsi->cachedBits;
 		RefillBitstreamCache(bsi);
-		data |= bsi->iCache >> (32 - lowBits);		/* get the low-order bits */
-	
+		/* patched: after the buffer is exhausted cachedBits keeps going negative, so lowBits can
+		 * reach >= 32 and the shifts below became undefined (x86 masks the count, Arm gives 0).
+		 * Give the Arm result (zeros) on every platform (found with libFuzzer + UBSan). */
+		if (lowBits < 32) {
+			data |= bsi->iCache >> (32 - lowBits);		/* get the low-order bits */
+			bsi->iCache <<= lowBits;			/* left-justify cache */
+		} else {
+			bsi->iCache = 0;
+		}
 		bsi->cachedBits -= lowBits;			/* how many bits have we drawn from the cache so far */
-		bsi->iCache <<= lowBits;			/* left-justify cache */
 	}
 
 	return data;
