@@ -353,6 +353,11 @@ static __inline int FASTABS(int x)
 
 static __inline int CLZ(int x)
 {
+#if !defined(HELIX_LEGACY_CLZ)
+	/* single CLZ instruction on Cortex-M3/M4/M33 (and on RISC-V with Zbb);
+	 * also avoids the signed-overflow UB of the old 'x <<= 1' loop */
+	return x ? __builtin_clz((unsigned int)x) : (int)(sizeof(int) * 8);
+#else
 	int numZeros;
 
 	if (!x)
@@ -362,9 +367,10 @@ static __inline int CLZ(int x)
 	while (!(x & 0x80000000)) {
 		numZeros++;
 		x <<= 1;
-	} 
+	}
 
 	return numZeros;
+#endif
 }
 
 #else
@@ -393,6 +399,11 @@ static __inline int FASTABS(int x)
 
 static __inline int CLZ(int x)
 {
+#if !defined(HELIX_LEGACY_CLZ)
+	/* single CLZ instruction on Cortex-M3/M4/M33 (and on RISC-V with Zbb);
+	 * also avoids the signed-overflow UB of the old 'x <<= 1' loop */
+	return x ? __builtin_clz((unsigned int)x) : (int)(sizeof(int) * 8);
+#else
 	int numZeros;
 
 	if (!x)
@@ -402,9 +413,10 @@ static __inline int CLZ(int x)
 	while (!(x & 0x80000000)) {
 		numZeros++;
 		x <<= 1;
-	} 
+	}
 
 	return numZeros;
+#endif
 }
 
 static __inline Word64 MADD64(Word64 sum, int a, int b)
@@ -456,6 +468,11 @@ static __inline int FASTABS(int x)
 
 static __inline int CLZ(int x)
 {
+#if !defined(HELIX_LEGACY_CLZ)
+	/* single CLZ instruction on Cortex-M3/M4/M33 (and on RISC-V with Zbb);
+	 * also avoids the signed-overflow UB of the old 'x <<= 1' loop */
+	return x ? __builtin_clz((unsigned int)x) : (int)(sizeof(int) * 8);
+#else
 	int numZeros;
 
 	if (!x)
@@ -468,6 +485,7 @@ static __inline int CLZ(int x)
 	}
 
 	return numZeros;
+#endif
 }
 
 static __inline Word64 MADD64(Word64 sum, int x, int y)
