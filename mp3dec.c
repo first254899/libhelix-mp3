@@ -156,10 +156,11 @@ static int MP3FindFreeSync(unsigned char *buf, unsigned char firstFH[4], int nBy
 	 */
 	while (1) {
 		offset = MP3FindSyncWord(bufPtr, nBytes);
-		bufPtr += offset;
-		if (offset < 0) {
+		/* patched: need 3 header bytes after the sync word, else bufPtr[2] reads past the end */
+		if (offset < 0 || nBytes - offset < 3)
 			return -1;
-		} else if ( (bufPtr[0] == firstFH[0]) && (bufPtr[1] == firstFH[1]) && ((bufPtr[2] & 0xfc) == (firstFH[2] & 0xfc)) ) {
+		bufPtr += offset;
+		if ( (bufPtr[0] == firstFH[0]) && (bufPtr[1] == firstFH[1]) && ((bufPtr[2] & 0xfc) == (firstFH[2] & 0xfc)) ) {
 			/* want to return number of bytes per frame, NOT counting the padding byte, so subtract one if padFlag == 1 */
 			if ((firstFH[2] >> 1) & 0x01)
 				bufPtr--;
