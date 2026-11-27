@@ -297,10 +297,17 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 	if (!mp3DecInfo)
 		return ERR_MP3_NULL_POINTER;
 
+	/* patched: UnpackFrameHeader()/UnpackSideInfo() read up to 4+2+32 bytes without
+	 * checking bytesLeft -> heap over-read on short/truncated input (found with ASan) */
+	if (*bytesLeft < 4)
+		return ERR_MP3_INDATA_UNDERFLOW;
+
 	/* unpack frame header */
 	fhBytes = UnpackFrameHeader(mp3DecInfo, *inbuf);
 	if (fhBytes < 0)	
 		return ERR_MP3_INVALID_FRAMEHEADER;		/* don't clear outbuf since we don't know size (failed to parse header) */
+	if (*bytesLeft < fhBytes + (int)sideBytesTab[mp3DecInfo->version][mp3DecInfo->nChans == 1 ? 0 : 1])
+		return ERR_MP3_INDATA_UNDERFLOW;
 	*inbuf += fhBytes;
 	
 #ifdef PROFILE
