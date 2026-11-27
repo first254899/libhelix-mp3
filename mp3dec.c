@@ -299,7 +299,7 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 
 	/* patched: UnpackFrameHeader()/UnpackSideInfo() read up to 4+2+32 bytes without
 	 * checking bytesLeft -> heap over-read on short/truncated input (found with ASan) */
-	if (*bytesLeft < 4)
+	if (*bytesLeft < 4 || *bytesLeft < (((*inbuf)[1] & 0x01) ? 4 : 6))	/* 6 if CRC word present */
 		return ERR_MP3_INDATA_UNDERFLOW;
 
 	/* unpack frame header */
