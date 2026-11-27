@@ -139,7 +139,7 @@ void IntensityProcMPEG1(int x[MAX_NCHAN][MAX_NSAMP], int nSamps, FrameHeader *fh
 	/* long blocks */
 	for (cb = cbStartL; cb < cbEndL && sampsLeft > 0; cb++) {
 		isf = sfis->l[cb];
-		if (isf == 7) {
+		if (isf >= 7) {	/* patched: was == 7; 4-bit scalefactors (8..15) indexed past ISFMpeg1[][7] (libFuzzer+ASan) */
 			fl = ISFIIP[midSideFlag][0];
 			fr = ISFIIP[midSideFlag][1];
 		} else {
@@ -159,7 +159,7 @@ void IntensityProcMPEG1(int x[MAX_NCHAN][MAX_NSAMP], int nSamps, FrameHeader *fh
 	for (cb = cbStartS; cb < cbEndS && sampsLeft >= 3; cb++) {
 		for (w = 0; w < 3; w++) {
 			isf = sfis->s[cb][w];
-			if (isf == 7) {
+			if (isf >= 7) {	/* patched: see long-block case */
 				fls[w] = ISFIIP[midSideFlag][0];
 				frs[w] = ISFIIP[midSideFlag][1];
 			} else {
@@ -244,6 +244,7 @@ void IntensityProcMPEG2(int x[MAX_NCHAN][MAX_NSAMP], int nSamps, FrameHeader *fh
 				fr = ISFIIP[midSideFlag][1];
 			} else {
 				isf = (sfis->l[cb] + 1) >> 1;
+				if (isf > 15) isf = 15;	/* patched: ISFMpeg2[][][16] bound */
 				fl = isfTab[(sfIdx & 0x01 ? isf : 0)];
 				fr = isfTab[(sfIdx & 0x01 ? 0 : isf)];
 			}
@@ -276,6 +277,7 @@ void IntensityProcMPEG2(int x[MAX_NCHAN][MAX_NSAMP], int nSamps, FrameHeader *fh
 					fr = ISFIIP[midSideFlag][1];
 				} else {
 					isf = (sfis->s[cb][w] + 1) >> 1;
+					if (isf > 15) isf = 15;	/* patched: ISFMpeg2[][][16] bound */
 					fl = isfTab[(sfIdx & 0x01 ? isf : 0)];
 					fr = isfTab[(sfIdx & 0x01 ? 0 : isf)];
 				}
