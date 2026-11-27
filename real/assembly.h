@@ -433,7 +433,57 @@ static __inline Word64 SAR64(Word64 x, int n)
 
 #else
 
-#error Unsupported platform in assembly.h
+/* Generic portable C path (added for host testing, e.g. x86-64 Linux).
+ * Bit-exact with the ARM smull / RISC-V mulh paths: returns top 32 bits of the
+ * signed 64-bit product. */
+typedef long long Word64;
+
+static __inline int MULSHIFT32(int x, int y)
+{
+	return (int)(((Word64)x * (Word64)y) >> 32);
+}
+
+static __inline int FASTABS(int x)
+{
+	int sign;
+
+	sign = x >> (sizeof(int) * 8 - 1);
+	x ^= sign;
+	x -= sign;
+
+	return x;
+}
+
+static __inline int CLZ(int x)
+{
+	int numZeros;
+
+	if (!x)
+		return (sizeof(int) * 8);
+
+	numZeros = 0;
+	while (!(x & 0x80000000)) {
+		numZeros++;
+		x <<= 1;
+	}
+
+	return numZeros;
+}
+
+static __inline Word64 MADD64(Word64 sum, int x, int y)
+{
+	return sum + (Word64)x * (Word64)y;
+}
+
+static __inline Word64 SHL64(Word64 x, int n)
+{
+	return x << n;
+}
+
+static __inline Word64 SAR64(Word64 x, int n)
+{
+	return x >> n;
+}
 
 #endif
 
