@@ -351,7 +351,7 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 	 */
 	if (useSize) {
 		mp3DecInfo->nSlots = *bytesLeft;
-		if (mp3DecInfo->mainDataBegin != 0 || mp3DecInfo->nSlots <= 0) {
+		if (mp3DecInfo->mainDataBegin != 0 || mp3DecInfo->nSlots <= 0 || mp3DecInfo->nSlots > MAINBUF_SIZE) {
 			/* error - non self-contained frame, or missing frame (size <= 0), could do loss concealment here */
 			MP3ClearBadFrame(mp3DecInfo, outbuf);
 			return ERR_MP3_INVALID_FRAMEHEADER;
@@ -363,6 +363,14 @@ int MP3Decode(HMP3Decoder hMP3Decoder, unsigned char **inbuf, int *bytesLeft, sh
 		*inbuf += mp3DecInfo->nSlots;
 		*bytesLeft -= (mp3DecInfo->nSlots);
 	} else {
+		/* patched: free-format frame size comes from the distance to the next sync word and
+		 * can be negative (-1 with pad bit) or larger than mainBuf -> memcpy with size -1 /
+		 * mainBuf overflow (found with libFuzzer + ASan) */
+		if (mp3DecInfo->nSlots < 0 || mp3DecInfo->mainDataBegin + mp3DecInfo->nSlots > MAINBUF_SIZE) {
+			mp3DecInfo->freeBitrateFlag = 0;
+			MP3ClearBadFrame(mp3DecInfo, outbuf);
+			return ERR_MP3_INVALID_FRAMEHEADER;
+		}
 		/* out of data - assume last or truncated frame */
 		if (mp3DecInfo->nSlots > *bytesLeft) {
 			MP3ClearBadFrame(mp3DecInfo, outbuf);

@@ -269,6 +269,7 @@ int UnpackFrameHeader(MP3DecInfo *mp3DecInfo, unsigned char *buf)
 	 *  this shouldn't be necessary, since it should be either all frames free or none free)
 	 */
 	if (fh->brIdx) {
+		mp3DecInfo->freeBitrateFlag = 0;	/* patched: leave free-format mode once a normal header appears */
 		mp3DecInfo->bitrate = ((int)bitrateTab[fh->ver][fh->layer - 1][fh->brIdx]) * 1000;
 	
 		/* nSlots = total frame bytes (from table) - sideInfo bytes - header - CRC (if present) + pad (if present) */
